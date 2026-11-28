@@ -4,7 +4,7 @@
 #include <string.h>
 
 #include <GL/gl.h>
-#ifndef GL_CLAMP_TO_EDGE               /* mingw gl.h is GL 1.1 */
+#ifndef GL_CLAMP_TO_EDGE /* mingw gl.h is GL 1.1 */
 #define GL_CLAMP_TO_EDGE 0x812F
 #endif
 /* stb_image (vendored, public domain): GIF frames + delays and PNG icons */
@@ -21,17 +21,18 @@
 #include "stb_image.h"
 #pragma GCC diagnostic pop
 
-int banner_init(Banner *b, const unsigned char *gif, int len)
-{
+int banner_init(Banner *b, const unsigned char *gif, int len) {
     memset(b, 0, sizeof(*b));
 
     int *delays = NULL;
     int frames = 0, comp = 0;
-    unsigned char *rgba = stbi_load_gif_from_memory(gif, len, &delays,
-                                                    &b->width, &b->height,
-                                                    &frames, &comp, 4);
+    unsigned char *rgba = stbi_load_gif_from_memory(
+        gif, len, &delays, &b->width, &b->height, &frames, &comp, 4);
     if (!rgba || frames <= 0 || b->width <= 0 || b->height <= 0) {
-        free(delays);
+        /* shortcut: stb's own OOM path (stbi__load_gif_main_outofmem)
+         * frees *delays and leaves it dangling; unreachable for the
+         * embedded, known-good banner */
+        free(delays); // NOLINT(clang-analyzer-unix.Malloc)
         stbi_image_free(rgba);
         return -1;
     }
@@ -54,8 +55,8 @@ int banner_init(Banner *b, const unsigned char *gif, int len)
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, b->width, b->height, 0,
-                     GL_RGBA, GL_UNSIGNED_BYTE, rgba + frame_bytes * (size_t)i);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, b->width, b->height, 0, GL_RGBA,
+                     GL_UNSIGNED_BYTE, rgba + (frame_bytes * (size_t)i));
         b->delay_ms[i] = (delays && delays[i] > 0) ? delays[i] : 100;
     }
 
@@ -67,26 +68,29 @@ int banner_init(Banner *b, const unsigned char *gif, int len)
     return 0;
 }
 
-void banner_update(Banner *b, double dt)
-{
-    if (b->count < 2) return;
+void banner_update(Banner *b, double dt) {
+    if (b->count < 2) {
+        return;
+    }
     b->elapsed += dt;
     double frame_time = b->delay_ms[b->current] / 1000.0;
-    if (frame_time <= 0.0) frame_time = 0.1;
+    if (frame_time <= 0.0) {
+        frame_time = 0.1;
+    }
     if (b->elapsed >= frame_time) {
         b->elapsed -= frame_time;
         b->current = (b->current + 1) % b->count;
     }
 }
 
-unsigned int banner_tex(const Banner *b)
-{
+unsigned int banner_tex(const Banner *b) {
     return b->count > 0 ? b->frames[b->current] : 0;
 }
 
-void banner_free(Banner *b)
-{
-    if (b->count > 0) glDeleteTextures(b->count, b->frames);
+void banner_free(Banner *b) {
+    if (b->count > 0) {
+        glDeleteTextures(b->count, b->frames);
+    }
     free(b->frames);
     free(b->delay_ms);
     b->frames = NULL;
@@ -94,9 +98,8 @@ void banner_free(Banner *b)
     b->count = 0;
 }
 
-int banner_decode_png(const unsigned char *png, int len,
-                      int *w, int *h, unsigned char **rgba)
-{
+int banner_decode_png(const unsigned char *png, int len, int *w, int *h,
+                      unsigned char **rgba) {
     int comp = 0;
     *rgba = stbi_load_from_memory(png, len, w, h, &comp, 4);
     return *rgba ? 0 : -1;

@@ -8,30 +8,32 @@
 
 #include "banner.h"
 
-#define UI_EDIT_CAP 128
-#define UI_OPACITY_MIN 10     /* % floor: the window is never invisible */
-#define UI_OPACITY_DEFAULT 85
-#define UI_OPACITY_MAX 100
+enum {
+    UI_EDIT_CAP = 128,
+    UI_OPACITY_MIN = 10, /* % floor: the window is never invisible */
+    UI_OPACITY_DEFAULT = 85,
+    UI_OPACITY_MAX = 100,
+};
 
 /* One text box: buffer + the small amount of state ImGui needs from us
  * (click counting for triple-click, edit requests routed through the
  * InputText callback while the item is active). */
 struct TBState {
     char buf[UI_EDIT_CAP];
-    int sel_start;        /* cached from the callback (ordered) */
+    int sel_start; /* cached from the callback (ordered) */
     int sel_end;
     int cursor;
     int clicks;
     double last_click;
-    bool select_all_req;  /* apply in the next callback pass */
+    bool select_all_req; /* apply in the next callback pass */
     bool cut_req;
     bool paste_req;
 };
 
 struct UiState {
     TBState tb1, tb2;
-    int theme;            /* 0 = Dark (default), 1 = Light */
-    int opacity;          /* window opacity % (UI_OPACITY_*), applied live */
+    int theme;   /* 0 = Dark (default), 1 = Light */
+    int opacity; /* window opacity % (UI_OPACITY_*), applied live */
     bool quit;
 };
 

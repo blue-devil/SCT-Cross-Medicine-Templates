@@ -13,7 +13,7 @@ extern "C" {
 enum {
     XMPLAYER_STOPPED = 0,
     XMPLAYER_PLAYING = 1,
-    XMPLAYER_PAUSED  = 2,
+    XMPLAYER_PAUSED = 2,
 };
 
 /* Load module from memory and open the audio device. Returns 0 on success. */

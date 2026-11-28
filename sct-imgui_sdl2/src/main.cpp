@@ -7,10 +7,10 @@
 #pragma GCC diagnostic ignored "-Wuseless-cast"
 #pragma GCC diagnostic ignored "-Wcast-qual"
 #pragma GCC diagnostic ignored "-Wconversion"
-#include "imgui.h"
-#include "imgui_internal.h"     /* ClearActiveID: leave an edit box on ESC */
-#include "backends/imgui_impl_sdl2.h"
 #include "backends/imgui_impl_opengl3.h"
+#include "backends/imgui_impl_sdl2.h"
+#include "imgui.h"
+#include "imgui_internal.h" /* ClearActiveID: leave an edit box on ESC */
 #pragma GCC diagnostic pop
 #include <GL/gl.h>
 
@@ -24,27 +24,30 @@
 
 #ifdef _WIN32
 /* PE/COFF: a plain section attribute lands in .comment without warnings */
-__attribute__((used, section(".comment")))
-static const char sct_build_tag[] =
+__attribute__((used, section(".comment"))) static const char sct_build_tag[] =
     "Freedom does not come from second-hand thoughts. Blue DeviL // SCT";
 #else
 /* ELF: match the assembler's own .comment section attributes exactly,
  * a C section attribute conflicts with them (incorrect attributes warn) */
+// NOLINTNEXTLINE(portability-no-assembler)
 __asm__(".pushsection .comment,\"\",@progbits\n\t"
-    ".asciz \"Freedom does not come from second-hand thoughts. Blue DeviL // SCT\"\n\t"
-    ".popsection\n");
+        ".asciz \"Freedom does not come from second-hand thoughts. Blue DeviL "
+        "// SCT\"\n\t"
+        ".popsection\n");
 #endif
 
-#define WIN_W 508
-#define WIN_H 540
+enum { WIN_W = 508, WIN_H = 540 };
+
+namespace {
 
 /* Window icon from the embedded PNG (decoded with stb via banner.c). */
-static void set_window_icon(SDL_Window *win)
-{
+void set_window_icon(SDL_Window *win) {
     int w = 0, h = 0;
-    unsigned char *rgba = NULL;
-    if (banner_decode_png(icon_64, static_cast<int>(icon_64_len), &w, &h, &rgba) != 0)
+    unsigned char *rgba = nullptr;
+    if (banner_decode_png(icon_64, static_cast<int>(icon_64_len), &w, &h,
+                          &rgba) != 0) {
         return;
+    }
     SDL_Surface *surf = SDL_CreateRGBSurfaceWithFormatFrom(
         rgba, w, h, 32, 4 * w, SDL_PIXELFORMAT_RGBA32);
     if (surf) {
@@ -54,8 +57,9 @@ static void set_window_icon(SDL_Window *win)
     free(rgba);
 }
 
-int main(int argc, char **argv)
-{
+} // namespace
+
+int main(int argc, char **argv) {
     (void)argc;
     (void)argv;
 
@@ -65,11 +69,12 @@ int main(int argc, char **argv)
     }
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK,
+                        SDL_GL_CONTEXT_PROFILE_CORE);
 
-    SDL_Window *win = SDL_CreateWindow("SCT", SDL_WINDOWPOS_CENTERED,
-                                       SDL_WINDOWPOS_CENTERED, WIN_W, WIN_H,
-                                       SDL_WINDOW_OPENGL);
+    SDL_Window *win =
+        SDL_CreateWindow("SCT", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
+                         WIN_W, WIN_H, SDL_WINDOW_OPENGL);
     if (!win) {
         SDL_Log("SDL_CreateWindow failed: %s", SDL_GetError());
         return 1;
@@ -81,27 +86,31 @@ int main(int argc, char **argv)
         return 1;
     }
     SDL_GL_MakeCurrent(win, gl);
-    SDL_GL_SetSwapInterval(1);              /* vsync */
+    SDL_GL_SetSwapInterval(1); /* vsync */
 
     ImGui::CreateContext();
-    ImGui::GetIO().IniFilename = nullptr;   /* no imgui.ini, nothing on disk */
+    ImGui::GetIO().IniFilename = nullptr; /* no imgui.ini, nothing on disk */
     ImGui::StyleColorsDark();
     ImGui_ImplSDL2_InitForOpenGL(win, gl);
     ImGui_ImplOpenGL3_Init();
 
     Banner banner;
-    if (banner_init(&banner, banner_gif, static_cast<int>(banner_gif_len)) != 0)
+    if (banner_init(&banner, banner_gif, static_cast<int>(banner_gif_len)) !=
+        0) {
         SDL_Log("MAIN: banner unavailable");
+    }
 
     xmplayer_init(music_xm, static_cast<int>(music_xm_len));
-    xmplayer_play();                        /* autoplay on launch */
+    xmplayer_play(); /* autoplay on launch */
 
     UiState ui;
     ui_init(&ui);
 
     /* default window opacity, compositor-level for the whole window */
-    if (SDL_SetWindowOpacity(win, static_cast<float>(ui.opacity) * 0.01f) != 0)
+    if (SDL_SetWindowOpacity(win, static_cast<float>(ui.opacity) * 0.01f) !=
+        0) {
         SDL_Log("MAIN: window opacity unsupported: %s", SDL_GetError());
+    }
 
     bool selftest = getenv("SCT_SELFTEST") != nullptr;
     int frame_no = 0;
@@ -111,11 +120,16 @@ int main(int argc, char **argv)
         SDL_Event ev;
         while (SDL_PollEvent(&ev)) {
             ImGui_ImplSDL2_ProcessEvent(&ev);
-            if (ev.type == SDL_QUIT) quit = true;
+            if (ev.type == SDL_QUIT) {
+                quit = true;
+            }
             if (ev.type == SDL_KEYDOWN && ev.key.keysym.sym == SDLK_ESCAPE) {
                 /* ESC: leave an active edit box first, exit only when idle */
-                if (ImGui::GetIO().WantTextInput) ImGui::ClearActiveID();
-                else quit = true;
+                if (ImGui::GetIO().WantTextInput) {
+                    ImGui::ClearActiveID();
+                } else {
+                    quit = true;
+                }
             }
         }
 
@@ -123,8 +137,9 @@ int main(int argc, char **argv)
         ImGui_ImplOpenGL3_NewFrame();
         ImGui::NewFrame();
 
-        if (selftest && ++frame_no == 120)
+        if (selftest && ++frame_no == 120) {
             ui_selftest(&ui);
+        }
 
         ui_draw(&ui, &banner, win);
         banner_update(&banner, ImGui::GetIO().DeltaTime);
