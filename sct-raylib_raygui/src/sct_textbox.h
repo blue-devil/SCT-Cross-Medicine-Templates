@@ -17,15 +17,15 @@
  */
 
 typedef struct SCTTextBox {
-    int cursor;              /* byte index of caret */
-    int sel_start;           /* selection range (bytes); equal -> no selection */
+    int cursor;    /* byte index of caret */
+    int sel_start; /* selection range (bytes); equal -> no selection */
     int sel_end;
-    bool dragging;           /* left button held: selection follows pointer */
-    int offset;              /* first visible byte (scroll) */
-    int autorepeat_counter;  /* held-key repeat counter */
-    double last_click;       /* timestamp of last left click (triple-click) */
+    bool dragging;          /* left button held: selection follows pointer */
+    int offset;             /* first visible byte (scroll) */
+    int autorepeat_counter; /* held-key repeat counter */
+    double last_click;      /* timestamp of last left click (triple-click) */
     int click_count;
-    bool menu_open;          /* right-click context menu */
+    bool menu_open; /* right-click context menu */
     Vector2 menu_pos;
 } SCTTextBox;
 
@@ -33,11 +33,13 @@ void SCTTextBoxInit(SCTTextBox *tb);
 
 /* Draw + update one textbox. Returns 1 when editing should end
  * (ENTER pressed or click outside), mirroring raygui's RESULT_PRESSED. */
-int SCTGuiTextBox(Rectangle bounds, char *text, int cap, bool editMode, SCTTextBox *tb);
+int SCTGuiTextBox(Rectangle bounds, char *text, int cap, bool editMode,
+                  SCTTextBox *tb);
 
 /* Logic self-test hook (main.c runs it when SCT_SELFTEST is set): exercises
  * the selection/clipboard paths and logs "SELFTEST: n/m passed". */
-void SCTTextBoxSelfTest(SCTTextBox *a, char *ea, SCTTextBox *b, char *eb, int cap);
+void SCTTextBoxSelfTest(SCTTextBox *a, char *ea, SCTTextBox *b, char *eb,
+                        int cap);
 
 /* Draw/handle the context menu overlay for a box, if open.
  * Call after all controls, before EndDrawing(). */
